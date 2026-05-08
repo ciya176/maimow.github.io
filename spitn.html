@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Group Spinner Pro</title>
+    <style>
+        :root { --primary: #6366f1; --male: #3b82f6; --female: #ec4899; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px; color: #1e293b; }
+        .container { background: white; padding: 25px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); width: 100%; max-width: 500px; }
+        h2 { text-align: center; margin-bottom: 20px; color: var(--primary); }
+        
+        /* Input Section */
+        .input-group { display: flex; gap: 8px; margin-bottom: 15px; }
+        input[type="text"] { flex: 1; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; outline: none; transition: 0.3s; }
+        input[type="text"]:focus { border-color: var(--primary); }
+        
+        .gender-btn { padding: 10px 15px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; font-weight: bold; background: white; transition: 0.2s; }
+        .gender-btn.active-l { background: var(--male); color: white; border-color: var(--male); }
+        .gender-btn.active-p { background: var(--female); color: white; border-color: var(--female); }
+
+        .btn-main { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-spin { background: #10b981; color: white; font-size: 1.1em; margin-top: 20px; }
+        .btn-add:hover, .btn-spin:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* List Area */
+        .list-container { margin-top: 20px; border: 1px solid #e2e8f0; border-radius: 8px; max-height: 200px; overflow-y: auto; background: #fdfdfd; }
+        .item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #f1f5f9; align-items: center; }
+        .tag { font-size: 0.75em; padding: 3px 8px; border-radius: 20px; color: white; font-weight: bold; }
+        
+        /* Result Area */
+        #result { margin-top: 25px; width: 100%; max-width: 500px; display: grid; gap: 15px; }
+        .group-box { background: white; padding: 15px; border-radius: 12px; border-top: 4px solid var(--primary); box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .group-name { font-weight: bold; font-size: 1.1em; margin-bottom: 10px; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .member { font-size: 0.95em; padding: 3px 0; display: flex; align-items: center; gap: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🎡 Group & Task Spinner</h2>
+    
+    <div class="input-group">
+        <input type="text" id="nameInput" placeholder="Ketik nama / angka..." onkeypress="handleEnter(event)">
+        <button id="btnL" class="gender-btn active-l" onclick="setGender('L')">L</button>
+        <button id="btnP" class="gender-btn" onclick="setGender('P')">P</button>
+    </div>
+    <button class="btn-main btn-add" onclick="addParticipant()">Tambah ke Daftar</button>
+
+    <div class="list-container" id="listArea">
+        <div style="padding: 20px; text-align: center; color: #94a3b8;">Daftar masih kosong</div>
+    </div>
+
+    <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <label>Jumlah Kelompok:</label>
+        <input type="number" id="groupCount" value="2" min="1" style="width: 50px; padding: 8px; border-radius: 5px; border: 1px solid #ccc;">
+    </div>
+
+    <div style="margin-top: 10px;">
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+            <input type="checkbox" id="balanceGender" checked> Seimbangkan Gender L/P
+        </label>
+    </div>
+
+    <button class="btn-main btn-spin" onclick="spinGroups()">ACAK SEKARANG</button>
+    <button onclick="clearList()" style="background:none; border:none; color:#ef4444; cursor:pointer; margin-top:10px; width:100%; font-size:0.8em;">Hapus Semua Daftar</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+    let participants = [];
+    let currentGender = 'L';
+
+    function setGender(g) {
+        currentGender = g;
+        document.getElementById('btnL').className = g === 'L' ? 'gender-btn active-l' : 'gender-btn';
+        document.getElementById('btnP').className = g === 'P' ? 'gender-btn active-p' : 'gender-btn';
+    }
+
+    function handleEnter(e) {
+        if (e.key === 'Enter') addParticipant();
+    }
+
+    function addParticipant() {
+        const input = document.getElementById('nameInput');
+        const name = input.value.trim();
+        
+        if (name === "") return;
+
+        participants.push({ name: name, gender: currentGender });
+        input.value = "";
+        input.focus();
+        renderList();
+    }
+
+    function renderList() {
+        const area = document.getElementById('listArea');
+        if (participants.length === 0) {
+            area.innerHTML = `<div style="padding: 20px; text-align: center; color: #94a3b8;">Daftar masih kosong</div>`;
+            return;
+        }
+
+        area.innerHTML = "";
+        participants.forEach((p, index) => {
+            area.innerHTML += `
+                <div class="item">
+                    <span>${index + 1}. ${p.name}</span>
+                    <span class="tag" style="background:${p.gender === 'L' ? '#3b82f6' : '#ec4899'}">${p.gender}</span>
+                </div>
+            `;
+        });
+    }
+
+    function spinGroups() {
+        const count = parseInt(document.getElementById('groupCount').value);
+        const balance = document.getElementById('balanceGender').checked;
+        const resultArea = document.getElementById('result');
+        
+        if (participants.length < count) {
+            alert("Peserta kurang dari jumlah kelompok!");
+            return;
+        }
+
+        resultArea.innerHTML = "";
+        let groups = Array.from({ length: count }, () => []);
+
+        // Shuffle function
+        const shuffle = (arr) => arr.sort(() => Math.random() - 0.5);
+
+        if (balance) {
+            let males = shuffle(participants.filter(p => p.gender === 'L'));
+            let females = shuffle(participants.filter(p => p.gender === 'P'));
+            
+            let i = 0;
+            males.forEach(p => { groups[i % count].push(p); i++; });
+            females.forEach(p => { groups[i % count].push(p); i++; });
+        } else {
+            let all = shuffle([...participants]);
+            all.forEach((p, i) => { groups[i % count].push(p); });
+        }
+
+        groups.forEach((g, idx) => {
+            let html = `<div class="group-box"><div class="group-name">Kelompok / Jadwal ${idx + 1}</div>`;
+            g.forEach(m => {
+                html += `<div class="member">
+                    <span style="width:8px; hieght:8px; border-radius:50%; background:${m.gender === 'L' ? '#3b82f6' : '#ec4899'}; display:inline-block;"></span>
+                    ${m.name}
+                </div>`;
+            });
+            html += `</div>`;
+            resultArea.innerHTML += html;
+        });
+        
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function clearList() {
+        participants = [];
+        renderList();
+        document.getElementById('result').innerHTML = "";
+    }
+</script>
+
+</body>
+</html>
